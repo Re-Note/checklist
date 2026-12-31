@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>메이플스토리 & 플래닛 체크리스트</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <h1>🍁 메이플 일일/주간 체크리스트</h1>
+        <div class="header-actions">
+            <button id="reset-daily-btn" class="btn secondary-btn" title="일퀘, 사냥, 기타, 종류 체크 해제">일퀘 초기화</button>
+            <button id="reset-weekly-btn" class="btn secondary-btn" title="주퀘, 보스 체크 해제">주퀘·보스 초기화</button>
+            <button id="theme-toggle" class="btn icon-btn" aria-label="다크모드 전환">🌙</button>
+        </div>
+    </div>
+</header>
+
+<main>
+    <div id="grid-container" class="grid-container">
+        <!-- 캐릭터 카드들이 여기에 동적으로 생성됩니다 -->
+
+        <!-- 새 캐릭터 추가 버튼 -->
+        <button id="add-character-btn" class="add-card-btn">
+            <span class="plus-icon">+</span>
+            <span>캐릭터 추가</span>
+        </button>
+    </div>
+</main>
+
+<!-- 하단 결정석 합계 고정 배너 -->
+<footer class="summary-banner">
+    <div class="banner-content">
+        <div class="summary-item">
+            <span class="badge maple">본메</span>
+            <span class="summary-label">결정석:</span>
+            <span class="done-wrap">완료 <strong id="maple-done">0</strong></span>
+            <span class="slash">/</span>
+            <span class="total-wrap">예정 <span id="maple-total">0</span></span>
+            <span class="unit">메소</span>
+        </div>
+        <div class="divider"></div>
+        <div class="summary-item">
+            <span class="badge planet">플래닛</span>
+            <span class="summary-label">수익:</span>
+            <span class="done-wrap">완료 <strong id="planet-done">0</strong></span>
+            <span class="slash">/</span>
+            <span class="total-wrap">예정 <span id="planet-total">0</span></span>
+            <span class="unit">메소</span>
+        </div>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
