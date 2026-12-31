@@ -292,13 +292,103 @@ main {
 .task-item {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     background-color: var(--input-bg);
     padding: 8px;
     border-radius: 8px;
     border: 1px solid var(--border-color);
     transition: opacity 0.2s;
+    overflow: hidden; /* 카드 밖으로 절대 넘치지 않게 차단 */
 }
+
+.task-item > select,
+.task-item > input[type="text"] {
+    min-width: 0;
+}
+
+.task-category {
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    outline: none;
+    flex-shrink: 0;
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 보스명 드롭다운: 길면 말줄임표(...)로 줄어듦 */
+.boss-select {
+    flex: 1 1 0;
+    max-width: 112px;
+    min-width: 58px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 난이도 드롭다운: 폭 고정으로 공간 확보 */
+.diff-select {
+    flex: 0 0 68px;
+    max-width: 68px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 보스 난이도별 메인 칸(선택된 값) 스타일 */
+.diff-select.diff-easy {
+    color: #e2e8f0;
+    border-color: #7c8288;
+    background-color: #4a4f54;
+}
+
+.diff-select.diff-normal {
+    color: #ffffff;
+    border-color: #23a8be;
+    background-color: #127e93;
+}
+
+.diff-select.diff-hard {
+    color: #ffffff;
+    border-color: #d4487e;
+    background-color: #a43563;
+}
+
+.diff-select.diff-chaos {
+    color: #e8caa0; /* 첨부하신 CHAOS 이미지 글씨 색 */
+    border-color: #b59a6e; /* 첨부하신 CHAOS 이미지 테두리 색 */
+    background-color: #363636; /* 첨부하신 CHAOS 이미지 배경 색 */
+    font-weight: 700;
+}
+
+.diff-select.diff-extreme {
+    color: #ff7a45;
+    border-color: #e12d53;
+    background-color: #2b2d30;
+    font-weight: 700;
+}
+
+/* 펼쳐지는 드롭다운(스크롤탭) 목록은 글씨색/배경색 모두 기존 기본값으로 고정 */
+.diff-select option {
+    color: #ffffff; /* 기존 기본 글씨색으로 변경하세요 (밝은 테마면 #000000 등) */
+    background-color: #2b2d30; /* 기존 기본 배경색으로 변경하세요 (밝은 테마면 #ffffff 등) */
+    font-weight: 400;
+}
+
+
+/* 보스 행의 가격 입력칸: 카드 폭에 맞춰 살짝 축소 */
+.task-item .task-price {
+    flex: 0 1 78px;
+    width: 78px;
+    min-width: 56px;
+    padding: 4px 5px;
+    font-size: 0.78rem;
+}
+
 
 .task-item.dragging {
     opacity: 0.4;
@@ -993,4 +1083,30 @@ main {
     .income-price {
         width: 100%;
     }
+}
+
+/* 좌측 하단 캐시 초기화 버튼 (footer 위로 이동) */
+.reset-cache-btn {
+    position: fixed;
+    left: 20px;
+    bottom: 76px; /* footer 높이에 맞게 70px~90px 사이로 조절하세요 */
+    z-index: 9999;
+    background-color: #d93025;
+    color: #ffffff;
+    border: 1px solid #a50e0e;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.reset-cache-btn:hover {
+    background-color: #b31412;
+}
+
+.reset-cache-btn:active {
+    transform: scale(0.97);
 }
