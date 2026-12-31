@@ -40,6 +40,7 @@
             <span class="slash">/</span>
             <span class="total-wrap">예정 <span id="maple-total">0</span></span>
             <span class="unit">메소</span>
+            <button type="button" id="add-maple-income-btn" class="btn income-add-btn">수익 추가</button>
         </div>
         <div class="divider"></div>
         <div class="summary-item">
@@ -49,9 +50,63 @@
             <span class="slash">/</span>
             <span class="total-wrap">예정 <span id="planet-total">0</span></span>
             <span class="unit">메소</span>
+            <button type="button" id="add-planet-income-btn" class="btn income-add-btn planet-btn">수익 추가</button>
         </div>
     </div>
 </footer>
+
+<!-- 우측 접이식 한달 수익 배너 -->
+<aside id="monthly-drawer" class="monthly-drawer" aria-label="한달 수익">
+    <button type="button" id="drawer-toggle-btn" class="drawer-toggle-btn" aria-expanded="false" title="한달 수익 열기/닫기">
+        <span class="drawer-toggle-icon">◀</span>
+        <span class="drawer-toggle-text">한달 수익</span>
+    </button>
+
+    <div class="drawer-panel">
+        <div class="drawer-header">
+            <div class="drawer-title-group">
+                <h2>한달 수익</h2>
+                <button type="button" id="income-month-btn" class="date-chip-btn month-chip-btn" aria-label="수익 조회 월 선택"></button>
+            </div>
+            <div class="drawer-header-actions">
+                <button type="button" id="carry-over-btn" class="mini-add-btn" title="체크 해제된 미정산 항목을 다음 달로 이월">다음 달 이월</button>
+                <button type="button" id="drawer-close-btn" class="delete-btn" title="닫기">×</button>
+            </div>
+        </div>
+
+        <div class="drawer-sections">
+            <!-- 본메 한달 수익 -->
+            <section class="income-section">
+                <div class="income-section-header">
+                    <span class="badge maple">본메</span>
+                    <button type="button" id="add-maple-row-btn" class="mini-add-btn">+ 수익 추가</button>
+                </div>
+                <div id="maple-income-list" class="income-list"></div>
+                <div class="income-footer">
+                    <span>본메 한달 총액 (체크 기준)</span>
+                    <div class="income-footer-value">
+                        <strong id="maple-monthly-total">0</strong> <span class="unit">메소</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 플래닛 한달 수익 -->
+            <section class="income-section is-planet">
+                <div class="income-section-header">
+                    <span class="badge planet">플래닛</span>
+                    <button type="button" id="add-planet-row-btn" class="mini-add-btn planet">+ 수익 추가</button>
+                </div>
+                <div id="planet-income-list" class="income-list"></div>
+                <div class="income-footer">
+                    <span>플래닛 한달 총액 (체크 기준)</span>
+                    <div class="income-footer-value">
+                        <strong id="planet-monthly-total">0</strong> <span class="unit">메소</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</aside>
 
 <script src="script.js"></script>
 </body>
