@@ -142,6 +142,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedMonth = getCurrentMonthKey();
     let currentTotals = { mapleDone: 0, planetDone: 0 };
     let lastAddedEntryId = null;
+
+
     let activePopover = null;
 
     const incomeSortState = {
@@ -783,6 +785,121 @@ document.addEventListener('DOMContentLoaded', () => {
     let draggedCharIndex = null;
     let draggedTaskInfo = null;
 
+    // ===== 클릭 / Shift 범위 선택 / Ctrl 개별 선택 + Ctrl+C / Ctrl+V 복사·붙여넣기 =====
+    let selectedTasks = []; // { charIndex, taskIndex }[]
+    let copiedTasks = [];   // 깊은 복사된 task 객체 배열
+    let activeCharIndex = null;
+    let lastSelectedAnchor = null; // Shift 범위 선택 기준점 { charIndex, taskIndex }
+
+    const isTaskSelected = (cIdx, tIdx) =>
+        selectedTasks.some(s => s.charIndex === cIdx && s.taskIndex === tIdx);
+
+    const syncSelectionUI = () => {
+        document.querySelectorAll('.character-card').forEach(card => {
+            const cIdx = Number(card.dataset.charIndex);
+            card.classList.toggle('active-target', cIdx === activeCharIndex);
+            card.querySelectorAll('.task-item').forEach((item, tIdx) => {
+                item.classList.toggle('selected', isTaskSelected(cIdx, tIdx));
+            });
+        });
+    };
+
+    const clearSelection = () => {
+        selectedTasks = [];
+        lastSelectedAnchor = null;
+        syncSelectionUI();
+    };
+
+    // 클릭으로 단일 선택 / Shift 범위 선택 / Ctrl 개별 토글
+    gridContainer.addEventListener('click', (e) => {
+        const card = e.target.closest('.character-card');
+        if (card) {
+            activeCharIndex = Number(card.dataset.charIndex);
+        }
+
+        // 입력칸, 셀렉트, 버튼, 드래그 핸들 클릭 시에는 선택 동작 무시
+        if (e.target.closest('input, select, button, .drag-handle, .game-toggle')) {
+            syncSelectionUI();
+            return;
+        }
+
+        const clickedTask = e.target.closest('.task-item');
+        if (!clickedTask || !card) {
+            clearSelection();
+            return;
+        }
+
+        const cIdx = Number(card.dataset.charIndex);
+        const tIdx = Array.from(card.querySelectorAll('.task-item')).indexOf(clickedTask);
+
+        if (e.shiftKey && lastSelectedAnchor && lastSelectedAnchor.charIndex === cIdx) {
+            // 같은 카드 안에서 기준점 ~ 현재 항목까지 범위 다중 선택
+            const start = Math.min(lastSelectedAnchor.taskIndex, tIdx);
+            const end = Math.max(lastSelectedAnchor.taskIndex, tIdx);
+            selectedTasks = [];
+            for (let i = start; i <= end; i++) {
+                selectedTasks.push({ charIndex: cIdx, taskIndex: i });
+            }
+        } else if (e.ctrlKey || e.metaKey) {
+            // 개별 추가 / 해제
+            if (isTaskSelected(cIdx, tIdx)) {
+                selectedTasks = selectedTasks.filter(s => !(s.charIndex === cIdx && s.taskIndex === tIdx));
+            } else {
+                selectedTasks.push({ charIndex: cIdx, taskIndex: tIdx });
+            }
+            lastSelectedAnchor = { charIndex: cIdx, taskIndex: tIdx };
+        } else {
+            // 단일 선택
+            selectedTasks = [{ charIndex: cIdx, taskIndex: tIdx }];
+            lastSelectedAnchor = { charIndex: cIdx, taskIndex: tIdx };
+        }
+
+        syncSelectionUI();
+    });
+
+    // Ctrl+C 복사 / Ctrl+V 붙여넣기 / Esc 선택 해제
+    document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.key === 'Escape') {
+            clearSelection();
+            return;
+        }
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+            if (selectedTasks.length === 0) return;
+            e.preventDefault();
+            const sorted = [...selectedTasks].sort(
+                (a, b) => a.charIndex - b.charIndex || a.taskIndex - b.taskIndex
+            );
+            copiedTasks = sorted
+                .map(({ charIndex, taskIndex }) => characters[charIndex]?.tasks[taskIndex])
+                .filter(Boolean)
+                .map(task => ({ ...task }));
+            showToast(`${copiedTasks.length}개 항목 복사됨 (붙여넣을 캐릭터 클릭 후 Ctrl+V)`);
+        }
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+            if (copiedTasks.length === 0) return;
+            if (activeCharIndex === null || !characters[activeCharIndex]) {
+                showToast('먼저 붙여넣을 캐릭터 카드를 클릭해 주세요.');
+                return;
+            }
+            e.preventDefault();
+            const now = Date.now();
+            copiedTasks.forEach((task, idx) => {
+                characters[activeCharIndex].tasks.push({
+                    ...task,
+                    id: now + idx + Math.random()
+                });
+            });
+            saveData();
+            render();
+            showToast(`'${characters[activeCharIndex].name}'에 ${copiedTasks.length}개 항목 붙여넣기 완료`);
+        }
+    });
+
     function render() {
 
         const applyDiffStyle = (selectEl, diffValue) => {
@@ -1154,6 +1271,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         updateTotals();
+        syncSelectionUI();
     }
 
     initSortSelectors();

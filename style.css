@@ -1110,3 +1110,20 @@ main {
 .reset-cache-btn:active {
     transform: scale(0.97);
 }
+
+/* 선택된 체크리스트 항목 */
+.task-item.selected {
+    background-color: rgba(59, 130, 246, 0.14);
+    border-color: var(--planet-color);
+    box-shadow: 0 0 0 1px var(--planet-color);
+}
+
+/* 붙여넣기 대상(활성) 캐릭터 카드 */
+.character-card.active-target {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(246, 141, 46, 0.28);
+}
+.character-card.is-planet.active-target {
+    border-color: var(--planet-color);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28);
+}
