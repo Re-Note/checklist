@@ -31,6 +31,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const LEGACY_INCOME_KEY = 'maple_monthly_income_v1';
     const ARCHIVE_STORAGE_KEY = 'maple_monthly_income_archive_v1';
 
+    // 메이플스토리 직업 목록
+    const MAPLE_JOBS = [
+        // 모험가
+        '히어로', '팔라딘', '다크나이트',
+        '아크메이지(불,독)', '아크메이지(썬,콜)', '비숍',
+        '보우마스터', '신궁', '패스파인더',
+        '나이트로드', '섀도어', '듀얼블레이드',
+        '바이퍼', '캡틴', '캐논슈터',
+        // 시그너스 기사단
+        '소울마스터', '플레임위자드', '윈드브레이커', '나이트워커', '스트라이커', '미하일',
+        // 영웅
+        '아란', '에반', '루미너스', '메르세데스', '팬텀', '은월',
+        // 레지스탕스 / 데몬 / 제논
+        '블래스터', '배틀메이지', '와일드헌터', '메카닉', '제논', '데몬슬레이어', '데몬어벤져',
+        // 노바
+        '카이저', '카인', '카데나', '엔젤릭버스터',
+        // 레프
+        '아델', '일리움', '칼리', '아크',
+        // 아니마
+        '라라', '호영', '렌',
+        // 그 외
+        '제로', '키네시스', '레테'
+    ];
+
+    const DAYS_OF_WEEK = ['월', '화', '수', '목', '금', '토', '일'];
+
     // 본메 보스 결정석 가격표 (1인 기준, 메소)
     const MAPLE_BOSS_PRICES = {
         '자쿰': { '이지': 114000, '노멀': 349000, '카오스': 4040000 },
@@ -60,6 +86,44 @@ document.addEventListener('DOMContentLoaded', () => {
         '검은 마법사': { '하드': 465000000, '익스트림': 5680000000 }
     };
     const MAPLE_BOSS_NAMES = Object.keys(MAPLE_BOSS_PRICES);
+
+    // 난이도 -> 파일명 접두사 매핑
+    const DIFF_ICON_PREFIX = {
+        '이지': 'easy',
+        '노멀': 'normal',
+        '하드': 'hard',
+        '카오스': 'chaos',
+        '익스트림': 'extreme'
+    };
+
+    // 보스명 -> 파일명 접미사 매핑 (boss_icon 폴더 기준)
+    const BOSS_ICON_MAP = {
+        '스우': 'lotus',
+        '데미안': 'damien',
+        '가디언 엔젤 슬라임': 'slime',
+        '루시드': 'lucid',
+        '윌': 'will',
+        '더스크': 'gloom',
+        '듄켈': 'darknell',
+        '진 힐라': 'verusHilla',
+        '선택받은 세렌': 'seren',
+        '감시자 칼로스': 'kalos',
+        '최초의 대적자': 'adversary',
+        '카링': 'kaling',
+        '찬란한 흉성': 'maleficStar',
+        '벨로나': 'bellona',
+        '림보': 'limbo',
+        '발드릭스': 'bardrix',
+        '유피테르': 'jupiter',
+        '검은 마법사': 'blackMage'
+    };
+
+    function getBossIconPath(bossName, difficulty) {
+        const diffKey = DIFF_ICON_PREFIX[difficulty];
+        const bossKey = BOSS_ICON_MAP[bossName];
+        if (!diffKey || !bossKey) return null;
+        return `boss_icon/${diffKey}_${bossKey}.png`;
+    }
 
     const SORT_OPTIONS = [
         { value: 'default', label: '정렬' },
@@ -102,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
         {
             id: Date.now(),
             name: '메모리노트 (예시)',
+            job: '',
             game: 'maple',
             tasks: [
                 { id: Date.now() + 1, checked: false, category: '일퀘', text: '아케인 리버 일일 퀘스트', price: '' },
@@ -111,6 +176,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     category: '보스',
                     bossName: '진 힐라',
                     bossDifficulty: '하드',
+                    day: '',
+                    hour: '',
+                    minute: '',
                     partySize: '',
                     text: '진 힐라 하드',
                     price: '100000000'
@@ -119,7 +187,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     ];
 
-    // 월별 수익 아카이브 로드 + v1 단일 목록 마이그레이션
     function loadIncomeArchive() {
         const stored = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY));
         if (stored && typeof stored === 'object') {
@@ -187,7 +254,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 1800);
     }
 
-    // 공용 팝오버 닫기 / 위치 배치
     function closeActivePopover() {
         if (activePopover) {
             activePopover.remove();
@@ -213,7 +279,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
 
-    // 상단 월 선택 팝오버
     function openMonthPopover(anchorBtn, currentMonthKey, onSelectMonth) {
         closeActivePopover();
 
@@ -276,7 +341,6 @@ document.addEventListener('DOMContentLoaded', () => {
         positionPopover(pop, anchorBtn);
     }
 
-    // 하단 수익 날짜 선택 팝오버
     function openDatePopover(anchorBtn, currentDateStr, onSelectDate) {
         closeActivePopover();
 
@@ -355,7 +419,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 각 한달 수익 섹션 헤더에 정렬 스크롤 탭 초기화
     function initSortSelectors() {
         const configs = [
             { game: 'maple', addBtn: addMapleRowBtn },
@@ -439,7 +502,6 @@ document.addEventListener('DOMContentLoaded', () => {
         themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
     });
 
-    // 드로어 열기/닫기 및 월 선택 칩 초기화
     syncMonthChip();
 
     function setDrawerOpen(isOpen) {
@@ -465,7 +527,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 체크 해제된 미정산 항목을 다음 달로 이월
     carryOverBtn.addEventListener('click', () => {
         const bucket = ensureMonthBucket(selectedMonth);
         const pendingMaple = bucket.maple.filter(item => !item.checked);
@@ -496,7 +557,6 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`${nextMonth}로 ${pendingCount}건 이월되었습니다.`);
     });
 
-    // 한달 수익 항목 추가 (판매 날짜 기준 월 자동 동기화)
     function addIncomeEntry(game, { name = '', price = '', date = getTodayDateString(), checked = true, toastText = '' } = {}) {
         const targetMonth = (date && date.slice(0, 7)) || selectedMonth || getCurrentMonthKey();
         const bucket = ensureMonthBucket(targetMonth);
@@ -577,7 +637,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const row = document.createElement('div');
             row.className = `income-row ${entry.checked ? '' : 'unchecked'} ${isNew ? 'newly-added' : ''}`;
 
-            // 상단 줄: 체크박스 + 아이템 이름 + 삭제 버튼
             const topLine = document.createElement('div');
             topLine.className = 'income-row-top';
 
@@ -616,7 +675,6 @@ document.addEventListener('DOMContentLoaded', () => {
             topLine.appendChild(nameInput);
             topLine.appendChild(deleteBtn);
 
-            // 하단 줄: 판매 날짜 칩 + 가격(메소)
             const bottomLine = document.createElement('div');
             bottomLine.className = 'income-row-bottom';
 
@@ -682,10 +740,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (focusTargetInput) {
             lastAddedEntryId = null;
-            focusTargetInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            focusTargetInput.focus();
-            if (focusTargetInput.value.startsWith('ㅁ')) {
-                focusTargetInput.setSelectionRange(0, 1);
+            focusTargetInput.focus({ preventScroll: true });
+            const placeholderIdx = focusTargetInput.value.indexOf('ㅁ');
+            if (placeholderIdx !== -1) {
+                focusTargetInput.setSelectionRange(placeholderIdx, placeholderIdx + 1);
             }
         }
     }
@@ -695,26 +753,42 @@ document.addEventListener('DOMContentLoaded', () => {
         renderIncomeSection('planet', planetIncomeListEl, planetMonthlyTotalEl);
     }
 
-    // 하단 결정석 합계(완료 vs 전체 예정) 계산 및 배너 업데이트
+    function getCharBossTotals(char) {
+        let done = 0;
+        let total = 0;
+        char.tasks.forEach(task => {
+            if (task.category === '보스') {
+                const numericPrice = parseInt(String(task.price || '0').replace(/[^0-9]/g, ''), 10) || 0;
+                total += numericPrice;
+                if (task.checked) done += numericPrice;
+            }
+        });
+        return { done, total };
+    }
+
     function updateTotals() {
         let mapleDone = 0;
         let mapleTotal = 0;
         let planetDone = 0;
         let planetTotal = 0;
 
-        characters.forEach(char => {
-            char.tasks.forEach(task => {
-                if (task.category === '보스') {
-                    const numericPrice = parseInt(String(task.price || '0').replace(/[^0-9]/g, ''), 10) || 0;
-                    if (char.game === 'planet') {
-                        planetTotal += numericPrice;
-                        if (task.checked) planetDone += numericPrice;
-                    } else {
-                        mapleTotal += numericPrice;
-                        if (task.checked) mapleDone += numericPrice;
-                    }
-                }
-            });
+        characters.forEach((char, idx) => {
+            const { done, total } = getCharBossTotals(char);
+            if (char.game === 'planet') {
+                planetTotal += total;
+                planetDone += done;
+            } else {
+                mapleTotal += total;
+                mapleDone += done;
+            }
+
+            const card = gridContainer.querySelector(`.character-card[data-char-index="${idx}"]`);
+            if (card) {
+                const doneSpan = card.querySelector('.char-boss-done');
+                const totalSpan = card.querySelector('.char-boss-total');
+                if (doneSpan) doneSpan.textContent = done.toLocaleString();
+                if (totalSpan) totalSpan.textContent = total.toLocaleString();
+            }
         });
 
         mapleDoneEl.textContent = mapleDone.toLocaleString();
@@ -737,7 +811,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (text) text.textContent = `${completed}/${total} 완료 (${percent}%)`;
     }
 
-    // 일퀘 초기화
     resetDailyBtn.addEventListener('click', () => {
         if (confirm('주퀘와 보스를 제외한 나머지 항목(일퀘, 사냥, 기타 등)의 체크를 해제하시겠습니까?')) {
             characters.forEach(char => {
@@ -752,7 +825,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 주퀘·보스 초기화
     resetWeeklyBtn.addEventListener('click', () => {
         if (confirm('모든 캐릭터의 주퀘 및 보스 체크 표시를 해제하시겠습니까?')) {
             characters.forEach(char => {
@@ -767,25 +839,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 캐릭터 추가
     addCharacterBtn.addEventListener('click', () => {
         characters.push({
             id: Date.now(),
             name: '새 캐릭터',
+            job: '',
             game: 'maple',
             tasks: [
-                { id: Date.now() + 1, checked: false, category: '종류', partySize: '', text: '', price: '' }
+                { id: Date.now() + 1, checked: false, category: '종류', day: '', hour: '', minute: '', partySize: '', text: '', price: '' }
             ]
         });
         saveData();
         render();
     });
 
-    // 드래그 앤 드롭 상태 변수
     let draggedCharIndex = null;
     let draggedTaskInfo = null;
 
-    // ===== 클릭 / Shift 범위 선택 / Ctrl 개별 선택 + Ctrl+C / Ctrl+V 복사·붙여넣기 =====
     let selectedTasks = [];
     let copiedTasks = [];
     let activeCharIndex = null;
@@ -894,7 +964,162 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    function buildBossBottomRow(charIndex, taskIndex, task, isPlanet) {
+        const rowBottom = document.createElement('div');
+        rowBottom.className = 'task-row-bottom';
+
+        const spacer = document.createElement('div');
+        spacer.className = 'task-row-bottom-spacer';
+
+        const iconPath = !isPlanet ? getBossIconPath(task.bossName, task.bossDifficulty) : null;
+        if (iconPath) {
+            const bossIcon = document.createElement('img');
+            bossIcon.className = 'boss-icon';
+            bossIcon.src = iconPath;
+            bossIcon.alt = `${task.bossName} ${task.bossDifficulty}`;
+            // 해당 난이도/보스 이미지가 없을 때 깨진 아이콘 숨김 처리
+            bossIcon.onerror = () => {
+                bossIcon.style.display = 'none';
+            };
+            spacer.appendChild(bossIcon);
+        }
+
+        rowBottom.appendChild(spacer);
+
+        const daySelect = document.createElement('select');
+        daySelect.className = 'task-category day-select';
+        const defaultDayOpt = document.createElement('option');
+        defaultDayOpt.value = '';
+        defaultDayOpt.textContent = '요일';
+        daySelect.appendChild(defaultDayOpt);
+        DAYS_OF_WEEK.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.textContent = d;
+            if (task.day === d) opt.selected = true;
+            daySelect.appendChild(opt);
+        });
+        daySelect.addEventListener('change', (e) => {
+            characters[charIndex].tasks[taskIndex].day = e.target.value;
+            saveData();
+        });
+
+        // 기존 'HH:MM' 값 호환
+        let initHour = task.hour ?? '';
+        let initMinute = task.minute ?? '';
+        if (!initHour && !initMinute && typeof task.time === 'string' && task.time.includes(':')) {
+            const [h, m] = task.time.split(':');
+            initHour = h;
+            initMinute = m;
+        }
+
+        const timeGroup = document.createElement('div');
+        timeGroup.className = 'time-group';
+
+        const hourInput = document.createElement('input');
+        hourInput.type = 'text';
+        hourInput.inputMode = 'numeric';
+        hourInput.className = 'time-input';
+        hourInput.value = initHour;
+        hourInput.placeholder = '00';
+        hourInput.maxLength = 2;
+        hourInput.title = '시 (0~23)';
+        hourInput.addEventListener('input', (e) => {
+            let raw = e.target.value.replace(/[^0-9]/g, '');
+            if (raw !== '' && parseInt(raw, 10) > 23) raw = '23';
+            e.target.value = raw;
+            const t = characters[charIndex].tasks[taskIndex];
+            t.hour = raw;
+            t.time = raw ? `${raw.padStart(2, '0')}:${(t.minute || '00').padStart(2, '0')}` : '';
+            saveData();
+        });
+
+        const hourUnit = document.createElement('span');
+        hourUnit.className = 'time-unit';
+        hourUnit.textContent = '시';
+
+        const minuteInput = document.createElement('input');
+        minuteInput.type = 'text';
+        minuteInput.inputMode = 'numeric';
+        minuteInput.className = 'time-input';
+        minuteInput.value = initMinute;
+        minuteInput.placeholder = '00';
+        minuteInput.maxLength = 2;
+        minuteInput.title = '분 (0~59)';
+        minuteInput.addEventListener('input', (e) => {
+            let raw = e.target.value.replace(/[^0-9]/g, '');
+            if (raw !== '' && parseInt(raw, 10) > 59) raw = '59';
+            e.target.value = raw;
+            const t = characters[charIndex].tasks[taskIndex];
+            t.minute = raw;
+            t.time = (t.hour || raw) ? `${(t.hour || '00').padStart(2, '0')}:${(raw || '00').padStart(2, '0')}` : '';
+            saveData();
+        });
+
+        const minuteUnit = document.createElement('span');
+        minuteUnit.className = 'time-unit';
+        minuteUnit.textContent = '분';
+
+        timeGroup.append(hourInput, hourUnit, minuteInput, minuteUnit);
+
+        const partySelect = document.createElement('select');
+        partySelect.className = 'task-category party-select';
+        const defaultPartyOpt = document.createElement('option');
+        defaultPartyOpt.value = '';
+        defaultPartyOpt.textContent = '인원';
+        partySelect.appendChild(defaultPartyOpt);
+        for (let i = 1; i <= 6; i++) {
+            const opt = document.createElement('option');
+            opt.value = String(i);
+            opt.textContent = `${i}인`;
+            if (String(task.partySize || '') === String(i)) opt.selected = true;
+            partySelect.appendChild(opt);
+        }
+        partySelect.addEventListener('change', (e) => {
+            const nextParty = e.target.value;
+            const t = characters[charIndex].tasks[taskIndex];
+            t.partySize = nextParty;
+
+            if (
+                !isPlanet &&
+                t.bossName &&
+                t.bossName !== '기타' &&
+                t.bossDifficulty &&
+                MAPLE_BOSS_PRICES[t.bossName]?.[t.bossDifficulty] !== undefined
+            ) {
+                const basePrice = MAPLE_BOSS_PRICES[t.bossName][t.bossDifficulty];
+                const count = parseInt(nextParty, 10) || 1;
+                t.price = String(Math.floor(basePrice / count));
+            }
+
+            saveData();
+            render();
+        });
+
+        const priceInput = document.createElement('input');
+        priceInput.type = 'text';
+        priceInput.className = 'task-price';
+        const rawPrice = String(task.price || '').replace(/[^0-9]/g, '');
+        priceInput.value = rawPrice ? parseInt(rawPrice, 10).toLocaleString() : '';
+        priceInput.placeholder = '결정석 가격';
+        priceInput.addEventListener('input', (e) => {
+            const raw = e.target.value.replace(/[^0-9]/g, '');
+            characters[charIndex].tasks[taskIndex].price = raw;
+            e.target.value = raw ? parseInt(raw, 10).toLocaleString() : '';
+            saveData();
+            updateTotals();
+        });
+
+        rowBottom.appendChild(daySelect);
+        rowBottom.appendChild(timeGroup);
+        rowBottom.appendChild(partySelect);
+        rowBottom.appendChild(priceInput);
+        return rowBottom;
+    }
+
     function render() {
+        const savedScrollY = window.scrollY;
+
         const applyDiffStyle = (selectEl, diffValue) => {
             selectEl.classList.remove('diff-easy', 'diff-normal', 'diff-hard', 'diff-chaos', 'diff-extreme');
             const classMap = {
@@ -920,8 +1145,9 @@ document.addEventListener('DOMContentLoaded', () => {
         existingCards.forEach(card => card.remove());
 
         characters.forEach((char, charIndex) => {
+            const isPlanet = char.game === 'planet';
             const card = document.createElement('div');
-            card.className = `character-card ${char.game === 'planet' ? 'is-planet' : ''}`;
+            card.className = `character-card ${isPlanet ? 'is-planet' : ''}`;
             card.draggable = true;
             card.dataset.charIndex = charIndex;
 
@@ -972,8 +1198,37 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveData();
             });
 
+            header.appendChild(dragHandle);
+            header.appendChild(titleInput);
+
+            if (!isPlanet) {
+                const jobSelect = document.createElement('select');
+                jobSelect.className = 'job-select';
+                jobSelect.title = '직업 선택';
+
+                const defaultJobOpt = document.createElement('option');
+                defaultJobOpt.value = '';
+                defaultJobOpt.textContent = '직업';
+                jobSelect.appendChild(defaultJobOpt);
+
+                MAPLE_JOBS.forEach(job => {
+                    const opt = document.createElement('option');
+                    opt.value = job;
+                    opt.textContent = job;
+                    if (char.job === job) opt.selected = true;
+                    jobSelect.appendChild(opt);
+                });
+
+                jobSelect.addEventListener('change', (e) => {
+                    characters[charIndex].job = e.target.value;
+                    saveData();
+                });
+
+                header.appendChild(jobSelect);
+            }
+
             const gameToggle = document.createElement('div');
-            gameToggle.className = `game-toggle ${char.game === 'planet' ? 'planet' : ''}`;
+            gameToggle.className = `game-toggle ${isPlanet ? 'planet' : ''}`;
             gameToggle.title = '클릭하여 본메 / 플래닛 전환';
             gameToggle.innerHTML = `
                 <div class="toggle-slider"></div>
@@ -981,7 +1236,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="toggle-label planet-txt">플래닛</span>
             `;
             gameToggle.addEventListener('click', () => {
-                characters[charIndex].game = characters[charIndex].game === 'planet' ? 'maple' : 'planet';
+                characters[charIndex].game = isPlanet ? 'maple' : 'planet';
                 saveData();
                 render();
             });
@@ -998,8 +1253,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
-            header.appendChild(dragHandle);
-            header.appendChild(titleInput);
             header.appendChild(gameToggle);
             header.appendChild(deleteCharBtn);
 
@@ -1052,6 +1305,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
 
+                // 1줄: 드래그 핸들 + 체크표시 + 일정종류 + 보스종류(또는 할 일) + 삭제 버튼
+                const rowTop = document.createElement('div');
+                rowTop.className = 'task-row-top';
+
+                const topLead = document.createElement('div');
+                topLead.className = 'task-row-top-lead';
+
                 const taskHandle = document.createElement('span');
                 taskHandle.className = 'drag-handle';
                 taskHandle.textContent = '⋮';
@@ -1069,8 +1329,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     updateTotals();
                 });
 
+                topLead.appendChild(taskHandle);
+                topLead.appendChild(checkbox);
+
                 const categorySelect = document.createElement('select');
-                categorySelect.className = 'task-category';
+                categorySelect.className = 'task-category category-select';
                 ['종류', '보스', '일퀘', '주퀘', '사냥', '기타'].forEach(cat => {
                     const option = document.createElement('option');
                     option.value = cat;
@@ -1080,11 +1343,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 categorySelect.addEventListener('change', (e) => {
                     const nextCat = e.target.value;
-                    characters[charIndex].tasks[taskIndex].category = nextCat;
+                    const t = characters[charIndex].tasks[taskIndex];
+                    t.category = nextCat;
                     if (nextCat !== '보스') {
-                        characters[charIndex].tasks[taskIndex].bossName = '';
-                        characters[charIndex].tasks[taskIndex].bossDifficulty = '';
-                        characters[charIndex].tasks[taskIndex].partySize = '';
+                        t.bossName = '';
+                        t.bossDifficulty = '';
+                        t.day = '';
+                        t.hour = '';
+                        t.minute = '';
+                        t.time = '';
+                        t.partySize = '';
                     }
                     saveData();
                     render();
@@ -1100,11 +1368,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     saveData();
                 });
 
-                taskItem.appendChild(taskHandle);
-                taskItem.appendChild(checkbox);
-                taskItem.appendChild(categorySelect);
+                rowTop.appendChild(topLead);
+                rowTop.appendChild(categorySelect);
 
-                if (task.category === '보스' && char.game !== 'planet') {
+                const deleteTaskBtn = document.createElement('button');
+                deleteTaskBtn.className = 'delete-btn';
+                deleteTaskBtn.innerHTML = '×';
+                deleteTaskBtn.title = '항목 삭제';
+                deleteTaskBtn.addEventListener('click', () => {
+                    characters[charIndex].tasks.splice(taskIndex, 1);
+                    saveData();
+                    render();
+                });
+
+                if (task.category === '보스' && !isPlanet) {
                     const bossSelect = document.createElement('select');
                     bossSelect.className = 'task-category boss-select';
 
@@ -1186,96 +1463,26 @@ document.addEventListener('DOMContentLoaded', () => {
                         render();
                     });
 
-                    taskItem.appendChild(bossSelect);
-
+                    rowTop.appendChild(bossSelect);
                     if (task.bossName === '기타') {
-                        taskItem.appendChild(textInput);
+                        rowTop.appendChild(textInput);
                     } else {
-                        taskItem.appendChild(diffSelect);
+                        rowTop.appendChild(diffSelect);
                     }
+                    rowTop.appendChild(deleteTaskBtn);
 
-                    // 인원 스크롤 선택 (결정석 가격 좌측, 기본 '인원', 최대 6인)
-                    const partySelect = document.createElement('select');
-                    partySelect.className = 'task-category party-select';
-
-                    const defaultPartyOpt = document.createElement('option');
-                    defaultPartyOpt.value = '';
-                    defaultPartyOpt.textContent = '인원';
-                    partySelect.appendChild(defaultPartyOpt);
-
-                    for (let i = 1; i <= 6; i++) {
-                        const opt = document.createElement('option');
-                        opt.value = String(i);
-                        opt.textContent = `${i}인`;
-                        if (String(task.partySize || '') === String(i)) opt.selected = true;
-                        partySelect.appendChild(opt);
-                    }
-
-                    partySelect.addEventListener('change', (e) => {
-                        const nextParty = e.target.value;
-                        const t = characters[charIndex].tasks[taskIndex];
-                        t.partySize = nextParty;
-
-                        if (
-                            t.bossName &&
-                            t.bossName !== '기타' &&
-                            t.bossDifficulty &&
-                            MAPLE_BOSS_PRICES[t.bossName]?.[t.bossDifficulty] !== undefined
-                        ) {
-                            t.price = calcSplitPrice(t.bossName, t.bossDifficulty, nextParty);
-                        }
-
-                        saveData();
-                        render();
-                    });
-
-                    taskItem.appendChild(partySelect);
-
-                    const priceInput = document.createElement('input');
-                    priceInput.type = 'text';
-                    priceInput.className = 'task-price';
-                    const rawPrice = String(task.price || '').replace(/[^0-9]/g, '');
-                    priceInput.value = rawPrice ? parseInt(rawPrice, 10).toLocaleString() : '';
-                    priceInput.placeholder = '결정석 가격';
-                    priceInput.addEventListener('input', (e) => {
-                        const raw = e.target.value.replace(/[^0-9]/g, '');
-                        characters[charIndex].tasks[taskIndex].price = raw;
-                        e.target.value = raw ? parseInt(raw, 10).toLocaleString() : '';
-                        saveData();
-                        updateTotals();
-                    });
-                    taskItem.appendChild(priceInput);
+                    taskItem.appendChild(rowTop);
+                    taskItem.appendChild(buildBossBottomRow(charIndex, taskIndex, task, false));
                 } else {
-                    taskItem.appendChild(textInput);
+                    rowTop.appendChild(textInput);
+                    rowTop.appendChild(deleteTaskBtn);
+                    taskItem.appendChild(rowTop);
+
                     if (task.category === '보스') {
-                        const priceInput = document.createElement('input');
-                        priceInput.type = 'text';
-                        priceInput.className = 'task-price';
-                        const rawPrice = String(task.price || '').replace(/[^0-9]/g, '');
-                        priceInput.value = rawPrice ? parseInt(rawPrice, 10).toLocaleString() : '';
-                        priceInput.placeholder = '결정석 가격';
-                        priceInput.addEventListener('input', (e) => {
-                            const raw = e.target.value.replace(/[^0-9]/g, '');
-                            characters[charIndex].tasks[taskIndex].price = raw;
-                            e.target.value = raw ? parseInt(raw, 10).toLocaleString() : '';
-                            saveData();
-                            updateTotals();
-                        });
-                        taskItem.appendChild(priceInput);
+                        taskItem.appendChild(buildBossBottomRow(charIndex, taskIndex, task, isPlanet));
                     }
                 }
 
-                const deleteTaskBtn = document.createElement('button');
-                deleteTaskBtn.className = 'delete-btn';
-                deleteTaskBtn.innerHTML = '×';
-                deleteTaskBtn.title = '항목 삭제';
-                deleteTaskBtn.addEventListener('click', () => {
-                    characters[charIndex].tasks.splice(taskIndex, 1);
-                    saveData();
-                    render();
-                });
-
-                taskItem.appendChild(deleteTaskBtn);
                 taskList.appendChild(taskItem);
             });
 
@@ -1289,6 +1496,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     category: '종류',
                     bossName: '',
                     bossDifficulty: '',
+                    day: '',
+                    hour: '',
+                    minute: '',
                     partySize: '',
                     text: '',
                     price: ''
@@ -1297,10 +1507,41 @@ document.addEventListener('DOMContentLoaded', () => {
                 render();
             });
 
+            const { done: charDone, total: charTotal } = getCharBossTotals(char);
+            const charSummary = document.createElement('div');
+            charSummary.className = 'card-summary-footer';
+            charSummary.innerHTML = `
+                <div class="char-boss-stats">
+                    <span class="char-boss-label">결정석</span>
+                    <strong class="char-boss-done">${charDone.toLocaleString()}</strong>
+                    <span class="slash">/</span>
+                    <span class="char-boss-total-wrap">예정 <span class="char-boss-total">${charTotal.toLocaleString()}</span></span>
+                    <span class="unit">메소</span>
+                </div>
+            `;
+
+            const charIncomeBtn = document.createElement('button');
+            charIncomeBtn.type = 'button';
+            charIncomeBtn.className = `btn income-add-btn char-income-btn ${isPlanet ? 'planet-btn' : ''}`;
+            charIncomeBtn.textContent = '수익 추가';
+            charIncomeBtn.addEventListener('click', () => {
+                const { done } = getCharBossTotals(characters[charIndex]);
+                const charName = characters[charIndex].name || '캐릭터';
+                addIncomeEntry(isPlanet ? 'planet' : 'maple', {
+                    name: `${charName} ㅁ주차 수익`,
+                    price: String(done),
+                    date: getTodayDateString(),
+                    checked: true,
+                    toastText: `'${charName}' 결정석 수익이 한달 수익에 추가되었습니다.`
+                });
+            });
+            charSummary.appendChild(charIncomeBtn);
+
             card.appendChild(header);
             card.appendChild(progressWrapper);
             card.appendChild(taskList);
             card.appendChild(addTaskBtn);
+            card.appendChild(charSummary);
 
             updateCardProgress(card, char);
             gridContainer.insertBefore(card, addCharacterBtn);
@@ -1308,6 +1549,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         updateTotals();
         syncSelectionUI();
+
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
     }
 
     initSortSelectors();
