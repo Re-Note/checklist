@@ -1277,15 +1277,20 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             gameToggle.addEventListener('click', () => {
                 const nextIsPlanet = !isPlanet;
+                const targetName = nextIsPlanet ? '플래닛' : '본메';
+
+                const isConfirmed = confirm(`${targetName}로 전환합니다.\n기존 설정 내용은 초기화 됩니다.`);
+                if (!isConfirmed) return;
+
                 characters[charIndex].game = nextIsPlanet ? 'planet' : 'maple';
-                const nextBossPrices = nextIsPlanet ? PLANET_BOSS_PRICES : MAPLE_BOSS_PRICES;
+                characters[charIndex].job = '';
 
                 characters[charIndex].tasks.forEach(t => {
-                    if (t.category === '보스' && t.bossName && t.bossName !== '기타') {
-                        if (!nextBossPrices[t.bossName] || !(t.bossDifficulty in nextBossPrices[t.bossName])) {
-                            t.bossName = '';
-                            t.bossDifficulty = '';
-                        }
+                    if (t.category === '보스') {
+                        t.bossName = '';
+                        t.bossDifficulty = '';
+                        t.text = '';
+                        t.price = '';
                     }
                 });
 
