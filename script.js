@@ -83,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '림보': { '노멀': 995000000, '하드': 2385000000, '익스트림': 7500000000 },
         '발드릭스': { '노멀': 1320000000, '하드': 3078000000, '익스트림': 9600000000 },
         '유피테르': { '노멀': 1560000000, '하드': 5100000000 },
+        '힐데': { '노멀': 200000000, '하드': 450000000, '익스트림': 750000000 },
         '검은 마법사': { '하드': 465000000, '익스트림': 5680000000 }
     };
     const MAPLE_BOSS_NAMES = Object.keys(MAPLE_BOSS_PRICES);
@@ -126,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '림보': 'limbo',
         '발드릭스': 'bardrix',
         '유피테르': 'jupiter',
+        '힐데': 'hilde',
         '검은 마법사': 'blackMage'
     };
 
