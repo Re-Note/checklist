@@ -1622,7 +1622,7 @@ const resetCacheBtn = document.getElementById('resetCacheBtn');
 if (resetCacheBtn) {
     resetCacheBtn.addEventListener('click', () => {
         const isConfirmed = confirm(
-            '주의: 저장된 모든 데이터가 초기화됩니다.\n캐시를 초기화하고 강력 새로고침하시겠습니까?'
+            '주의: 저장된 모든 데이터가 초기화됩니다.'
         );
         if (isConfirmed) {
             localStorage.clear();
