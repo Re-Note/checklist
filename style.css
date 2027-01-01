@@ -115,7 +115,7 @@ main {
 
 .grid-container {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
     gap: 24px;
     align-items: start;
 }
@@ -298,7 +298,7 @@ main {
     border-radius: 8px;
     border: 1px solid var(--border-color);
     transition: opacity 0.2s;
-    overflow: hidden; /* 카드 밖으로 절대 넘치지 않게 차단 */
+    overflow: hidden;
 }
 
 .task-item > select,
@@ -321,25 +321,33 @@ main {
     text-overflow: ellipsis;
 }
 
-/* 보스명 드롭다운: 길면 말줄임표(...)로 줄어듦 */
+/* 보스명 드롭다운 */
 .boss-select {
     flex: 1 1 0;
-    max-width: 112px;
-    min-width: 58px;
+    max-width: 106px;
+    min-width: 54px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* 난이도 드롭다운: 폭 고정으로 공간 확보 */
+/* 난이도 드롭다운 */
 .diff-select {
-    flex: 0 0 68px;
-    max-width: 68px;
+    flex: 0 0 66px;
+    max-width: 66px;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-/* 보스 난이도별 메인 칸(선택된 값) 스타일 */
+/* 인원 드롭다운 */
+.party-select {
+    flex: 0 0 54px;
+    max-width: 54px;
+    padding: 4px 2px;
+    text-align: center;
+}
+
+/* 보스 난이도별 메인 칸 스타일 */
 .diff-select.diff-easy {
     color: #e2e8f0;
     border-color: #7c8288;
@@ -359,9 +367,9 @@ main {
 }
 
 .diff-select.diff-chaos {
-    color: #e8caa0; /* 첨부하신 CHAOS 이미지 글씨 색 */
-    border-color: #b59a6e; /* 첨부하신 CHAOS 이미지 테두리 색 */
-    background-color: #363636; /* 첨부하신 CHAOS 이미지 배경 색 */
+    color: #e8caa0;
+    border-color: #b59a6e;
+    background-color: #363636;
     font-weight: 700;
 }
 
@@ -372,23 +380,20 @@ main {
     font-weight: 700;
 }
 
-/* 펼쳐지는 드롭다운(스크롤탭) 목록은 글씨색/배경색 모두 기존 기본값으로 고정 */
 .diff-select option {
-    color: #ffffff; /* 기존 기본 글씨색으로 변경하세요 (밝은 테마면 #000000 등) */
-    background-color: #2b2d30; /* 기존 기본 배경색으로 변경하세요 (밝은 테마면 #ffffff 등) */
+    color: #ffffff;
+    background-color: #2b2d30;
     font-weight: 400;
 }
 
-
-/* 보스 행의 가격 입력칸: 카드 폭에 맞춰 살짝 축소 */
+/* 보스 행의 가격 입력칸 */
 .task-item .task-price {
-    flex: 0 1 78px;
-    width: 78px;
-    min-width: 56px;
+    flex: 0 1 76px;
+    width: 76px;
+    min-width: 54px;
     padding: 4px 5px;
     font-size: 0.78rem;
 }
-
 
 .task-item.dragging {
     opacity: 0.4;
@@ -405,18 +410,6 @@ main {
 
 .character-card.is-planet .task-checkbox {
     accent-color: var(--planet-color);
-}
-
-.task-category {
-    background-color: var(--card-bg);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 4px 4px;
-    font-size: 0.82rem;
-    cursor: pointer;
-    outline: none;
-    flex-shrink: 0;
 }
 
 .task-text {
@@ -934,10 +927,6 @@ main {
     opacity: 0.65;
 }
 
-.income-row.unchecked .income-name,
-.income-row.unchecked .income-price {
-}
-
 .income-row-top {
     display: flex;
     align-items: center;
@@ -1089,7 +1078,7 @@ main {
 .reset-cache-btn {
     position: fixed;
     left: 20px;
-    bottom: 76px; /* footer 높이에 맞게 70px~90px 사이로 조절하세요 */
+    bottom: 76px;
     z-index: 9999;
     background-color: #d93025;
     color: #ffffff;

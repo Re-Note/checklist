@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '진 힐라': { '노멀': 67600000, '하드': 100000000 },
         '선택받은 세렌': { '노멀': 167000000, '하드': 302000000, '익스트림': 1840000000 },
         '감시자 칼로스': { '이지': 238000000, '노멀': 479000000, '카오스': 1230000000, '익스트림': 4104000000 },
-        '최초의 대적자': { '이지': 261000000, '노멀': 532000000, '하드': 1390000000,'익스트림': 4712000000 },
+        '최초의 대적자': { '이지': 261000000, '노멀': 532000000, '하드': 1390000000, '익스트림': 4712000000 },
         '카링': { '이지': 320000000, '노멀': 593000000, '하드': 1560000000, '익스트림': 4845000000 },
         '찬란한 흉성': { '노멀': 576000000, '하드': 2678000000 },
         '벨로나': { '이지': 396000000, '노멀': 824000000, '하드': 2950000000 },
@@ -111,6 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     category: '보스',
                     bossName: '진 힐라',
                     bossDifficulty: '하드',
+                    partySize: '',
                     text: '진 힐라 하드',
                     price: '100000000'
                 }
@@ -142,7 +143,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedMonth = getCurrentMonthKey();
     let currentTotals = { mapleDone: 0, planetDone: 0 };
     let lastAddedEntryId = null;
-
 
     let activePopover = null;
 
@@ -774,7 +774,7 @@ document.addEventListener('DOMContentLoaded', () => {
             name: '새 캐릭터',
             game: 'maple',
             tasks: [
-                { id: Date.now() + 1, checked: false, category: '종류', text: '', price: '' }
+                { id: Date.now() + 1, checked: false, category: '종류', partySize: '', text: '', price: '' }
             ]
         });
         saveData();
@@ -786,10 +786,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let draggedTaskInfo = null;
 
     // ===== 클릭 / Shift 범위 선택 / Ctrl 개별 선택 + Ctrl+C / Ctrl+V 복사·붙여넣기 =====
-    let selectedTasks = []; // { charIndex, taskIndex }[]
-    let copiedTasks = [];   // 깊은 복사된 task 객체 배열
+    let selectedTasks = [];
+    let copiedTasks = [];
     let activeCharIndex = null;
-    let lastSelectedAnchor = null; // Shift 범위 선택 기준점 { charIndex, taskIndex }
+    let lastSelectedAnchor = null;
 
     const isTaskSelected = (cIdx, tIdx) =>
         selectedTasks.some(s => s.charIndex === cIdx && s.taskIndex === tIdx);
@@ -810,14 +810,12 @@ document.addEventListener('DOMContentLoaded', () => {
         syncSelectionUI();
     };
 
-    // 클릭으로 단일 선택 / Shift 범위 선택 / Ctrl 개별 토글
     gridContainer.addEventListener('click', (e) => {
         const card = e.target.closest('.character-card');
         if (card) {
             activeCharIndex = Number(card.dataset.charIndex);
         }
 
-        // 입력칸, 셀렉트, 버튼, 드래그 핸들 클릭 시에는 선택 동작 무시
         if (e.target.closest('input, select, button, .drag-handle, .game-toggle')) {
             syncSelectionUI();
             return;
@@ -833,7 +831,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const tIdx = Array.from(card.querySelectorAll('.task-item')).indexOf(clickedTask);
 
         if (e.shiftKey && lastSelectedAnchor && lastSelectedAnchor.charIndex === cIdx) {
-            // 같은 카드 안에서 기준점 ~ 현재 항목까지 범위 다중 선택
             const start = Math.min(lastSelectedAnchor.taskIndex, tIdx);
             const end = Math.max(lastSelectedAnchor.taskIndex, tIdx);
             selectedTasks = [];
@@ -841,7 +838,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 selectedTasks.push({ charIndex: cIdx, taskIndex: i });
             }
         } else if (e.ctrlKey || e.metaKey) {
-            // 개별 추가 / 해제
             if (isTaskSelected(cIdx, tIdx)) {
                 selectedTasks = selectedTasks.filter(s => !(s.charIndex === cIdx && s.taskIndex === tIdx));
             } else {
@@ -849,7 +845,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             lastSelectedAnchor = { charIndex: cIdx, taskIndex: tIdx };
         } else {
-            // 단일 선택
             selectedTasks = [{ charIndex: cIdx, taskIndex: tIdx }];
             lastSelectedAnchor = { charIndex: cIdx, taskIndex: tIdx };
         }
@@ -857,7 +852,6 @@ document.addEventListener('DOMContentLoaded', () => {
         syncSelectionUI();
     });
 
-    // Ctrl+C 복사 / Ctrl+V 붙여넣기 / Esc 선택 해제
     document.addEventListener('keydown', (e) => {
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -901,7 +895,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function render() {
-
         const applyDiffStyle = (selectEl, diffValue) => {
             selectEl.classList.remove('diff-easy', 'diff-normal', 'diff-hard', 'diff-chaos', 'diff-extreme');
             const classMap = {
@@ -916,6 +909,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
+        const calcSplitPrice = (bossName, diff, partySize) => {
+            const basePrice = MAPLE_BOSS_PRICES[bossName]?.[diff];
+            if (basePrice === undefined) return '';
+            const count = parseInt(partySize, 10) || 1;
+            return String(Math.floor(basePrice / count));
+        };
 
         const existingCards = gridContainer.querySelectorAll('.character-card');
         existingCards.forEach(card => card.remove());
@@ -1085,6 +1084,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (nextCat !== '보스') {
                         characters[charIndex].tasks[taskIndex].bossName = '';
                         characters[charIndex].tasks[taskIndex].bossDifficulty = '';
+                        characters[charIndex].tasks[taskIndex].partySize = '';
                     }
                     saveData();
                     render();
@@ -1130,7 +1130,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     const diffSelect = document.createElement('select');
                     diffSelect.className = 'task-category diff-select';
 
-
                     const rebuildDifficulties = (bossName, keepDiff) => {
                         applyDiffStyle(diffSelect, task.bossDifficulty || '');
 
@@ -1154,22 +1153,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     bossSelect.addEventListener('change', (e) => {
                         const chosen = e.target.value;
-                        characters[charIndex].tasks[taskIndex].bossName = chosen;
-                        characters[charIndex].tasks[taskIndex].bossDifficulty = '';
+                        const t = characters[charIndex].tasks[taskIndex];
+                        t.bossName = chosen;
+                        t.bossDifficulty = '';
 
                         if (chosen === '기타') {
-                            characters[charIndex].tasks[taskIndex].text = '';
+                            t.text = '';
                         } else if (chosen) {
                             const diffs = Object.keys(MAPLE_BOSS_PRICES[chosen] || {});
                             const firstDiff = diffs[0] || '';
-                            characters[charIndex].tasks[taskIndex].bossDifficulty = firstDiff;
-                            characters[charIndex].tasks[taskIndex].text = firstDiff ? `${chosen} ${firstDiff}` : chosen;
-                            characters[charIndex].tasks[taskIndex].price = firstDiff
-                                ? String(MAPLE_BOSS_PRICES[chosen][firstDiff])
-                                : '';
+                            t.bossDifficulty = firstDiff;
+                            t.text = firstDiff ? `${chosen} ${firstDiff}` : chosen;
+                            t.price = firstDiff ? calcSplitPrice(chosen, firstDiff, t.partySize) : '';
                         } else {
-                            characters[charIndex].tasks[taskIndex].text = '';
-                            characters[charIndex].tasks[taskIndex].price = '';
+                            t.text = '';
+                            t.price = '';
                         }
 
                         saveData();
@@ -1178,11 +1176,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     diffSelect.addEventListener('change', (e) => {
                         const diff = e.target.value;
-                        const bossName = characters[charIndex].tasks[taskIndex].bossName;
-                        characters[charIndex].tasks[taskIndex].bossDifficulty = diff;
-                        if (bossName && diff && MAPLE_BOSS_PRICES[bossName]?.[diff] !== undefined) {
-                            characters[charIndex].tasks[taskIndex].text = `${bossName} ${diff}`;
-                            characters[charIndex].tasks[taskIndex].price = String(MAPLE_BOSS_PRICES[bossName][diff]);
+                        const t = characters[charIndex].tasks[taskIndex];
+                        t.bossDifficulty = diff;
+                        if (t.bossName && diff && MAPLE_BOSS_PRICES[t.bossName]?.[diff] !== undefined) {
+                            t.text = `${t.bossName} ${diff}`;
+                            t.price = calcSplitPrice(t.bossName, diff, t.partySize);
                         }
                         saveData();
                         render();
@@ -1195,6 +1193,43 @@ document.addEventListener('DOMContentLoaded', () => {
                     } else {
                         taskItem.appendChild(diffSelect);
                     }
+
+                    // 인원 스크롤 선택 (결정석 가격 좌측, 기본 '인원', 최대 6인)
+                    const partySelect = document.createElement('select');
+                    partySelect.className = 'task-category party-select';
+
+                    const defaultPartyOpt = document.createElement('option');
+                    defaultPartyOpt.value = '';
+                    defaultPartyOpt.textContent = '인원';
+                    partySelect.appendChild(defaultPartyOpt);
+
+                    for (let i = 1; i <= 6; i++) {
+                        const opt = document.createElement('option');
+                        opt.value = String(i);
+                        opt.textContent = `${i}인`;
+                        if (String(task.partySize || '') === String(i)) opt.selected = true;
+                        partySelect.appendChild(opt);
+                    }
+
+                    partySelect.addEventListener('change', (e) => {
+                        const nextParty = e.target.value;
+                        const t = characters[charIndex].tasks[taskIndex];
+                        t.partySize = nextParty;
+
+                        if (
+                            t.bossName &&
+                            t.bossName !== '기타' &&
+                            t.bossDifficulty &&
+                            MAPLE_BOSS_PRICES[t.bossName]?.[t.bossDifficulty] !== undefined
+                        ) {
+                            t.price = calcSplitPrice(t.bossName, t.bossDifficulty, nextParty);
+                        }
+
+                        saveData();
+                        render();
+                    });
+
+                    taskItem.appendChild(partySelect);
 
                     const priceInput = document.createElement('input');
                     priceInput.type = 'text';
@@ -1254,6 +1289,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     category: '종류',
                     bossName: '',
                     bossDifficulty: '',
+                    partySize: '',
                     text: '',
                     price: ''
                 });
