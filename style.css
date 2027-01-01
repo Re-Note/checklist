@@ -397,8 +397,8 @@ main {
 }
 
 .diff-select {
-    flex: 0 0 74px;
-    max-width: 74px;
+    flex: 0 0 94px;
+    max-width: 94px;
     overflow: hidden;
     text-overflow: ellipsis;
 }

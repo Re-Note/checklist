@@ -87,7 +87,18 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const MAPLE_BOSS_NAMES = Object.keys(MAPLE_BOSS_PRICES);
 
-    // 난이도 -> 파일명 접두사 매핑
+    // 플래닛 보스 및 난이도 목록 (가격은 직접 입력용으로 null)
+    const PLANET_BOSS_PRICES = {
+        '자쿰': { '노멀': null, '카오스': null, '익스트림': null },
+        '혼테일': { '노멀': null, '카오스': null },
+        '핑크빈': { '노멀': null, '카오스': null },
+        '두꺼비 영주': { '노멀': null },
+        '요괴 대사': { '이지': null, '노멀': null },
+        '반 레온': { '노멀': null, '하드': null }
+    };
+    const PLANET_BOSS_NAMES = Object.keys(PLANET_BOSS_PRICES);
+
+    // 본메 난이도 -> 파일명 접두사 매핑 (boss_icon 폴더 기준)
     const DIFF_ICON_PREFIX = {
         '이지': 'easy',
         '노멀': 'normal',
@@ -96,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '익스트림': 'extreme'
     };
 
-    // 보스명 -> 파일명 접미사 매핑 (boss_icon 폴더 기준)
+    // 본메 보스명 -> 파일명 접미사 매핑 (boss_icon 폴더 기준)
     const BOSS_ICON_MAP = {
         '스우': 'lotus',
         '데미안': 'damien',
@@ -118,7 +129,33 @@ document.addEventListener('DOMContentLoaded', () => {
         '검은 마법사': 'blackMage'
     };
 
-    function getBossIconPath(bossName, difficulty) {
+    // 플래닛 난이도 -> 파일명 접두사 매핑 (planet_boss_icon 폴더 기준)
+    const PLANET_DIFF_ICON_PREFIX = {
+        '이지': 'easy',
+        '노멀': 'nomal',
+        '하드': 'hard',
+        '카오스': 'chaos',
+        '익스트림': 'extreem'
+    };
+
+    // 플래닛 보스명 -> 파일명 접미사 매핑 (planet_boss_icon 폴더 기준)
+    const PLANET_BOSS_ICON_MAP = {
+        '자쿰': 'jacum',
+        '혼테일': 'hontale',
+        '핑크빈': 'pinkbeen',
+        '두꺼비 영주': 'duggup',
+        '요괴 대사': 'daesa',
+        '반 레온': 'banreon'
+    };
+
+    function getBossIconPath(bossName, difficulty, isPlanet = false) {
+        if (isPlanet) {
+            const diffKey = PLANET_DIFF_ICON_PREFIX[difficulty];
+            const bossKey = PLANET_BOSS_ICON_MAP[bossName];
+            if (!diffKey || !bossKey) return null;
+            return `planet_boss_icon/${diffKey}_${bossKey}.png`;
+        }
+
         const diffKey = DIFF_ICON_PREFIX[difficulty];
         const bossKey = BOSS_ICON_MAP[bossName];
         if (!diffKey || !bossKey) return null;
@@ -971,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const spacer = document.createElement('div');
         spacer.className = 'task-row-bottom-spacer';
 
-        const iconPath = !isPlanet ? getBossIconPath(task.bossName, task.bossDifficulty) : null;
+        const iconPath = getBossIconPath(task.bossName, task.bossDifficulty, isPlanet);
         if (iconPath) {
             const bossIcon = document.createElement('img');
             bossIcon.className = 'boss-icon';
@@ -1101,7 +1138,7 @@ document.addEventListener('DOMContentLoaded', () => {
         priceInput.className = 'task-price';
         const rawPrice = String(task.price || '').replace(/[^0-9]/g, '');
         priceInput.value = rawPrice ? parseInt(rawPrice, 10).toLocaleString() : '';
-        priceInput.placeholder = '결정석 가격';
+        priceInput.placeholder = isPlanet ? '보스 수익' : '결정석 가격';
         priceInput.addEventListener('input', (e) => {
             const raw = e.target.value.replace(/[^0-9]/g, '');
             characters[charIndex].tasks[taskIndex].price = raw;
@@ -1134,9 +1171,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
-        const calcSplitPrice = (bossName, diff, partySize) => {
+        const calcSplitPrice = (bossName, diff, partySize, isPlanetCard = false) => {
+            if (isPlanetCard) return '';
             const basePrice = MAPLE_BOSS_PRICES[bossName]?.[diff];
-            if (basePrice === undefined) return '';
+            if (basePrice === undefined || basePrice === null) return '';
             const count = parseInt(partySize, 10) || 1;
             return String(Math.floor(basePrice / count));
         };
@@ -1236,7 +1274,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="toggle-label planet-txt">플래닛</span>
             `;
             gameToggle.addEventListener('click', () => {
-                characters[charIndex].game = isPlanet ? 'maple' : 'planet';
+                const nextIsPlanet = !isPlanet;
+                characters[charIndex].game = nextIsPlanet ? 'planet' : 'maple';
+                const nextBossPrices = nextIsPlanet ? PLANET_BOSS_PRICES : MAPLE_BOSS_PRICES;
+
+                characters[charIndex].tasks.forEach(t => {
+                    if (t.category === '보스' && t.bossName && t.bossName !== '기타') {
+                        if (!nextBossPrices[t.bossName] || !(t.bossDifficulty in nextBossPrices[t.bossName])) {
+                            t.bossName = '';
+                            t.bossDifficulty = '';
+                        }
+                    }
+                });
+
                 saveData();
                 render();
             });
@@ -1381,7 +1431,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     render();
                 });
 
-                if (task.category === '보스' && !isPlanet) {
+                if (task.category === '보스') {
+                    const bossPrices = isPlanet ? PLANET_BOSS_PRICES : MAPLE_BOSS_PRICES;
+                    const bossNames = isPlanet ? PLANET_BOSS_NAMES : MAPLE_BOSS_NAMES;
+
                     const bossSelect = document.createElement('select');
                     bossSelect.className = 'task-category boss-select';
 
@@ -1390,7 +1443,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     defaultOpt.textContent = '보스';
                     bossSelect.appendChild(defaultOpt);
 
-                    MAPLE_BOSS_NAMES.forEach(name => {
+                    bossNames.forEach(name => {
                         const opt = document.createElement('option');
                         opt.value = name;
                         opt.textContent = name;
@@ -1411,7 +1464,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         applyDiffStyle(diffSelect, task.bossDifficulty || '');
 
                         diffSelect.innerHTML = '';
-                        const diffs = MAPLE_BOSS_PRICES[bossName] ? Object.keys(MAPLE_BOSS_PRICES[bossName]) : [];
+                        const diffs = bossPrices[bossName] ? Object.keys(bossPrices[bossName]) : [];
                         const placeholderOpt = document.createElement('option');
                         placeholderOpt.value = '';
                         placeholderOpt.textContent = '난이도';
@@ -1437,14 +1490,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (chosen === '기타') {
                             t.text = '';
                         } else if (chosen) {
-                            const diffs = Object.keys(MAPLE_BOSS_PRICES[chosen] || {});
+                            const diffs = Object.keys(bossPrices[chosen] || {});
                             const firstDiff = diffs[0] || '';
                             t.bossDifficulty = firstDiff;
                             t.text = firstDiff ? `${chosen} ${firstDiff}` : chosen;
-                            t.price = firstDiff ? calcSplitPrice(chosen, firstDiff, t.partySize) : '';
+                            if (!isPlanet) {
+                                t.price = firstDiff ? calcSplitPrice(chosen, firstDiff, t.partySize, false) : '';
+                            }
                         } else {
                             t.text = '';
-                            t.price = '';
+                            if (!isPlanet) t.price = '';
                         }
 
                         saveData();
@@ -1455,9 +1510,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         const diff = e.target.value;
                         const t = characters[charIndex].tasks[taskIndex];
                         t.bossDifficulty = diff;
-                        if (t.bossName && diff && MAPLE_BOSS_PRICES[t.bossName]?.[diff] !== undefined) {
+                        if (t.bossName && diff && bossPrices[t.bossName]?.[diff] !== undefined) {
                             t.text = `${t.bossName} ${diff}`;
-                            t.price = calcSplitPrice(t.bossName, diff, t.partySize);
+                            if (!isPlanet) {
+                                t.price = calcSplitPrice(t.bossName, diff, t.partySize, false);
+                            }
                         }
                         saveData();
                         render();
@@ -1472,15 +1529,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     rowTop.appendChild(deleteTaskBtn);
 
                     taskItem.appendChild(rowTop);
-                    taskItem.appendChild(buildBossBottomRow(charIndex, taskIndex, task, false));
+                    taskItem.appendChild(buildBossBottomRow(charIndex, taskIndex, task, isPlanet));
                 } else {
                     rowTop.appendChild(textInput);
                     rowTop.appendChild(deleteTaskBtn);
                     taskItem.appendChild(rowTop);
-
-                    if (task.category === '보스') {
-                        taskItem.appendChild(buildBossBottomRow(charIndex, taskIndex, task, isPlanet));
-                    }
                 }
 
                 taskList.appendChild(taskItem);
@@ -1512,7 +1565,7 @@ document.addEventListener('DOMContentLoaded', () => {
             charSummary.className = 'card-summary-footer';
             charSummary.innerHTML = `
                 <div class="char-boss-stats">
-                    <span class="char-boss-label">결정석</span>
+                    <span class="char-boss-label">${isPlanet ? '수익' : '결정석'}</span>
                     <strong class="char-boss-done">${charDone.toLocaleString()}</strong>
                     <span class="slash">/</span>
                     <span class="char-boss-total-wrap">예정 <span class="char-boss-total">${charTotal.toLocaleString()}</span></span>
